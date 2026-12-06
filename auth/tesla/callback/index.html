@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tesla 授权回调</title>
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px}code{display:block;background:#f4f4f4;padding:12px;word-break:break-all;font-size:15px}</style>
+</head>
+<body>
+<h1>Tesla 授权回调</h1>
+<p id="msg">正在读取授权码…</p>
+<code id="code"></code>
+<p>把上面的授权码复制回去，粘贴到你的 Tesla 认证流程里即可。如果这里没有显示授权码，请检查地址栏里有没有 <b>code=</b> 参数。</p>
+<script>
+const p = new URLSearchParams(location.search);
+const code = p.get('code');
+const err = p.get('error');
+const box = document.getElementById('code');
+const msg = document.getElementById('msg');
+if (code) {
+  msg.textContent = '授权成功，授权码如下：';
+  box.textContent = code;
+} else if (err) {
+  msg.textContent = '授权失败：' + err;
+  box.textContent = p.get('error_description') || '';
+} else {
+  msg.textContent = '没有收到授权码。';
+  box.textContent = '';
+}
+</script>
+</body>
+</html>
