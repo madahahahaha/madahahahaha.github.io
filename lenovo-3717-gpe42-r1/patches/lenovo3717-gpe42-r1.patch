@@ -1,0 +1,67 @@
+--- a/drivers/acpi/acpica/evgpe.c
++++ b/drivers/acpi/acpica/evgpe.c
+@@ -7,6 +7,10 @@
+  *
+  *****************************************************************************/
+
++#include <linux/dmi.h>
++#include <linux/init.h>
++#include <linux/printk.h>
++#include <linux/string.h>
+ #include <acpi/acpi.h>
+ #include "accommon.h"
+ #include "acevents.h"
+@@ -15,6 +19,27 @@
+ #define _COMPONENT          ACPI_EVENTS
+ ACPI_MODULE_NAME("evgpe")
+ #if (!ACPI_REDUCED_HARDWARE)	/* Entire module */
++
++/* Experimental Lenovo 3717 quirk, disabled unless requested at boot. */
++static bool lenovo3717_gpe42_early_ack;
++
++static int __init lenovo3717_gpe42_setup(char *str)
++{
++	if (str && !strcmp(str, "1")) {
++		if (dmi_match(DMI_SYS_VENDOR, "LENOVO") &&
++		    dmi_match(DMI_BOARD_NAME, "3717")) {
++			lenovo3717_gpe42_early_ack = true;
++			pr_info("Lenovo3717-GPE42-R1: experimental early clear enabled\\n");
++		} else {
++			pr_warn("Lenovo3717-GPE42-R1: DMI mismatch; quirk disabled\\n");
++		}
++	} else {
++		lenovo3717_gpe42_early_ack = false;
++	}
++	return 1;
++}
++__setup("lenovo3717_gpe42_early_ack=", lenovo3717_gpe42_setup);
++
+ /* Local prototypes */
+ static void ACPI_SYSTEM_XFACE acpi_ev_asynch_execute_gpe_method(void *context);
+
+@@ -786,6 +811,25 @@
+ 		}
+ 	}
+
++	/*
++	 * Experimental: acknowledge only this FADT level GPE before AML.
++	 * Keep the normal late clear and conditional re-enable unchanged.
++	 * An unsuccessful early clear falls through to normal dispatch.
++	 */
++	if (lenovo3717_gpe42_early_ack && gpe_number == 0x42 &&
++	    (gpe_event_info->flags & ACPI_GPE_XRUPT_TYPE_MASK) ==
++		ACPI_GPE_LEVEL_TRIGGERED &&
++	    ACPI_GPE_DISPATCH_TYPE(gpe_event_info->flags) ==
++		ACPI_GPE_DISPATCH_METHOD &&
++	    acpi_ev_get_gpe_event_info(NULL, 0x42) == gpe_event_info) {
++		status = acpi_hw_clear_gpe(gpe_event_info);
++		if (ACPI_SUCCESS(status))
++			pr_info_once("Lenovo3717-GPE42-R1: early clear returned AE_OK\\n");
++		else
++			pr_warn_once("Lenovo3717-GPE42-R1: early clear failed: 0x%x\\n",
++				     status);
++	}
++
+ 	gpe_event_info->disable_for_dispatch = TRUE;
+
+ 	/*
