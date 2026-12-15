@@ -25,9 +25,9 @@
 +		if (dmi_match(DMI_SYS_VENDOR, "LENOVO") &&
 +		    dmi_match(DMI_BOARD_NAME, "3717")) {
 +			lenovo3717_gpe42_early_ack = true;
-+			pr_info("Lenovo3717-GPE42-R1: experimental early clear enabled\\n");
++			pr_info("Lenovo3717-GPE42-R1: experimental early clear enabled\n");
 +		} else {
-+			pr_warn("Lenovo3717-GPE42-R1: DMI mismatch; quirk disabled\\n");
++			pr_warn("Lenovo3717-GPE42-R1: DMI mismatch; quirk disabled\n");
 +		}
 +	} else {
 +		lenovo3717_gpe42_early_ack = false;
@@ -56,12 +56,12 @@
 +	    acpi_ev_get_gpe_event_info(NULL, 0x42) == gpe_event_info) {
 +		status = acpi_hw_clear_gpe(gpe_event_info);
 +		if (ACPI_SUCCESS(status))
-+			pr_info_once("Lenovo3717-GPE42-R1: early clear returned AE_OK\\n");
++			pr_info_once("Lenovo3717-GPE42-R1: early clear returned AE_OK\n");
 +		else
-+			pr_warn_once("Lenovo3717-GPE42-R1: early clear failed: 0x%x\\n",
++			pr_warn_once("Lenovo3717-GPE42-R1: early clear failed: 0x%x\n",
 +				     status);
 +	}
-+
+
  	gpe_event_info->disable_for_dispatch = TRUE;
 
  	/*
